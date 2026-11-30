@@ -15,7 +15,7 @@ public record ActualizarPerfilDTO(
         @Size(max = 200, message = "La dirección no debe superar los 200 caracteres")
         String direccion,
 
-        @Size(max = 500, message = "La foto no debe superar los 500 caracteres")
+        @Size(max = 1900000, message = "La foto es demasiado grande")
         String foto
 ) {
 }

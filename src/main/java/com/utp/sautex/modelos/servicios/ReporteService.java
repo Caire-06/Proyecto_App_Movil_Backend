@@ -121,21 +121,20 @@ public class ReporteService {
 
         Map<String, Integer> unidadesPorCategoria = new LinkedHashMap<>();
 
-        for (Map.Entry<Integer, Integer> entry :
-                unidadesPorProducto.entrySet()) {
-
-            Producto producto = productosPorId.get(entry.getKey());
-
-            String categoria = producto == null
-                    || producto.getCategoria() == null
-                    || producto.getCategoria().isBlank()
-                    ? "Sin categoría"
-                    : producto.getCategoria().trim();
-
-            unidadesPorCategoria.merge(
-                    categoria,
-                    entry.getValue(),
-                    Integer::sum);
+        for (Pedido pedido : pedidosPeriodo) {
+            if (!pedido.getDetalles().isEmpty()) {
+                for (var detalle : pedido.getDetalles()) {
+                    String categoria = detalle.getCategoria();
+                    if (categoria == null || categoria.isBlank()) categoria = "Categoría histórica no registrada";
+                    if (detalle.getCantidad() != null && detalle.getCantidad() > 0)
+                        unidadesPorCategoria.merge(categoria, detalle.getCantidad(), Integer::sum);
+                }
+            } else {
+                for (Integer cantidad : pedido.getListaCantidades()) {
+                    if (cantidad != null && cantidad > 0)
+                        unidadesPorCategoria.merge("Categoría histórica no registrada", cantidad, Integer::sum);
+                }
+            }
         }
 
         long totalUnidades = unidadesPorProducto.values()

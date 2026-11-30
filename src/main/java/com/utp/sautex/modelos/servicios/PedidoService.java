@@ -2,6 +2,7 @@ package com.utp.sautex.modelos.servicios;
 
 import com.utp.sautex.modelos.entidades.MovimientoInventario;
 import com.utp.sautex.modelos.entidades.Pedido;
+import com.utp.sautex.modelos.entidades.DetallePedido;
 import com.utp.sautex.modelos.entidades.Producto;
 import com.utp.sautex.modelos.entidades.Usuario;
 import com.utp.sautex.modelos.repositorios.MovimientoInventarioRepository;
@@ -55,13 +56,23 @@ public class PedidoService {
 
             @NotNull(message = "Ingrese la cantidad")
             @Min(value = 1, message = "La cantidad debe ser mayor a cero")
-            Integer cantidad
+            Integer cantidad,
+            BigDecimal precioEsperado
     ) {
     }
 
     public record CrearPedidoRequest(
             @NotEmpty(message = "Debe seleccionar al menos un producto")
-            List<@Valid @NotNull(message = "Producto inválido") ItemPedidoRequest> productos
+            List<@Valid @NotNull(message = "Producto inválido") ItemPedidoRequest> productos,
+            @jakarta.validation.constraints.Size(max=250) String nombre,
+            @jakarta.validation.constraints.Size(max=250) String correo,
+            @jakarta.validation.constraints.Size(max=250) String telefono,
+            @jakarta.validation.constraints.Size(max=250) String direccion,
+            @jakarta.validation.constraints.Size(max=250) String comprobante,
+            @jakarta.validation.constraints.Size(max=250) String documento,
+            @jakarta.validation.constraints.Size(max=250) String razonSocial,
+            @jakarta.validation.constraints.Size(max=250) String metodoPago,
+            @jakarta.validation.constraints.Size(max=1000) String notas
     ) {
     }
 
@@ -91,7 +102,17 @@ public class PedidoService {
             List<ItemPedidoResponse> productos,
             BigDecimal subtotal,
             BigDecimal igv,
-            BigDecimal total
+            BigDecimal total,
+            String nombre,
+            String correo,
+            String telefono,
+            String direccion,
+            String comprobante,
+            String documento,
+            String razonSocial,
+            String metodoPago,
+            String notas,
+            String estadoCorreo
     ) {
     }
 
@@ -105,6 +126,17 @@ public class PedidoService {
             throw new IllegalArgumentException("Debe seleccionar al menos un producto");
         }
 
+        // Valida los datos del checkout nuevo sin romper clientes anteriores.
+        if (request.nombre() != null || request.comprobante() != null || request.metodoPago() != null) {
+            if (request.nombre() == null || request.nombre().isBlank() || request.correo() == null || !request.correo().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+") || request.telefono() == null || !request.telefono().matches("[0-9]{9}") || request.direccion() == null || request.direccion().isBlank()) {
+                throw new IllegalArgumentException("Complete los datos de entrega correctamente");
+            }
+            if (!("boleta".equals(request.comprobante()) || "factura".equals(request.comprobante())) || request.documento() == null || !request.documento().matches("factura".equals(request.comprobante()) ? "[0-9]{11}" : "[0-9]{8}")) {
+                throw new IllegalArgumentException("Comprobante o documento inválido");
+            }
+            if ("factura".equals(request.comprobante()) && (request.razonSocial() == null || request.razonSocial().isBlank())) throw new IllegalArgumentException("Ingrese la razón social");
+            if (request.metodoPago() == null || !List.of("yape", "tarjeta_credito", "tarjeta_debito").contains(request.metodoPago())) throw new IllegalArgumentException("Método de pago inválido");
+        }
         // Agrupa productos repetidos sumando sus cantidades (manteniendo el orden).
         Map<Integer, Integer> cantidadesPorProducto = new LinkedHashMap<>();
         for (ItemPedidoRequest item : request.productos()) {
@@ -114,7 +146,10 @@ public class PedidoService {
             if (item.cantidad() == null || item.cantidad() <= 0) {
                 throw new IllegalArgumentException("La cantidad debe ser mayor a cero");
             }
-            cantidadesPorProducto.merge(item.productoId(), item.cantidad(), Integer::sum);
+            cantidadesPorProducto.merge(item.productoId(), item.cantidad(), (a, b) -> {
+                if ((long) a + b > Integer.MAX_VALUE) throw new IllegalArgumentException("Cantidad demasiado grande");
+                return a + b;
+            });
         }
 
         List<Integer> ids = new ArrayList<>();
@@ -136,6 +171,11 @@ public class PedidoService {
                         + "'. Disponible: " + producto.getStock());
             }
 
+            for (ItemPedidoRequest item : request.productos()) {
+                if (item.productoId().equals(entrada.getKey()) && item.precioEsperado() != null && item.precioEsperado().compareTo(producto.getPrecio()) != 0) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "El precio cambió. Actualiza tu carrito y confirma nuevamente");
+                }
+            }
             ids.add(producto.getIdProducto());
             cantidades.add(entrada.getValue());
             comprados.add(producto);
@@ -152,6 +192,21 @@ public class PedidoService {
         pedido.setEstado(Pedido.ESTADO_EN_PREPARACION);
         pedido.setListaIdProductos(ids);
         pedido.setListaCantidades(cantidades);
+        List<DetallePedido> detalles = new ArrayList<>();
+        for (int i=0; i<comprados.size(); i++) {
+            Producto p = comprados.get(i);
+            detalles.add(new DetallePedido(p.getIdProducto(), p.getNombre(), p.getImagen(), cantidades.get(i), p.getPrecio(), p.getCategoria()));
+        }
+        pedido.setDetalles(detalles);
+        pedido.setNombre(request.nombre());
+        pedido.setCorreo(request.correo());
+        pedido.setTelefono(request.telefono());
+        pedido.setDireccion(request.direccion());
+        pedido.setComprobante(request.comprobante());
+        pedido.setDocumento(request.documento());
+        pedido.setRazonSocial(request.razonSocial());
+        pedido.setMetodoPago(request.metodoPago());
+        pedido.setNotas(request.notas());
         pedido.setSubtotal(subtotal);
         pedido.setIgv(igv);
         pedido.setTotal(total);
@@ -215,6 +270,9 @@ public class PedidoService {
         String rol = rolDe(usuario);
 
         if ("almacen".equals(rol)) {
+            if (!Pedido.ESTADO_EN_PREPARACION.equals(pedido.getEstado()) || !Pedido.ESTADO_EN_CAMINO.equals(nuevo)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Solo se puede despachar un pedido en preparación");
+            }
             if (!Pedido.ESTADO_EN_PREPARACION.equals(nuevo) && !Pedido.ESTADO_EN_CAMINO.equals(nuevo)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "El almacén solo puede marcar el pedido como 'en preparación' o 'en camino'");
@@ -245,6 +303,9 @@ public class PedidoService {
     // ------------------------------------------------------------------
     // Auxiliares
     // ------------------------------------------------------------------
+
+    @Transactional
+    public void estadoCorreo(Integer id,String estado){buscarEntidad(id).setEstadoCorreo(estado);}
 
     private Pedido buscarEntidad(Integer idPedido) {
         return pedidos.findById(idPedido)
@@ -297,7 +358,7 @@ public class PedidoService {
             Integer id = ids.get(i);
             int cantidad = i < cantidades.size() ? cantidades.get(i) : 1;
             Producto producto = mapa.get(id);
-            BigDecimal precio = producto != null ? producto.getPrecio() : null;
+            BigDecimal precio = null; // Los pedidos anteriores no conservaban el precio histórico.
             items.add(new ItemPedidoResponse(
                     id,
                     producto != null ? producto.getNombre() : "Producto no disponible",
@@ -308,6 +369,12 @@ public class PedidoService {
             ));
         }
 
+        if (!pedido.getDetalles().isEmpty()) {
+            items.clear();
+            for (DetallePedido d : pedido.getDetalles()) {
+                items.add(new ItemPedidoResponse(d.getProductoId(), d.getNombre(), d.getImagen(), d.getCantidad(), d.getPrecio(), d.getPrecio().multiply(BigDecimal.valueOf(d.getCantidad())).setScale(2,RoundingMode.HALF_UP)));
+            }
+        }
         Usuario usuario = pedido.getUsuario();
         return new PedidoResponse(
                 pedido.getIdPedido(),
@@ -319,7 +386,17 @@ public class PedidoService {
                 items,
                 pedido.getSubtotal(),
                 pedido.getIgv(),
-                pedido.getTotal()
+                pedido.getTotal(),
+                pedido.getNombre(),
+                pedido.getCorreo(),
+                pedido.getTelefono(),
+                pedido.getDireccion(),
+                pedido.getComprobante(),
+                pedido.getDocumento(),
+                pedido.getRazonSocial(),
+                pedido.getMetodoPago(),
+                pedido.getNotas(),
+                pedido.getEstadoCorreo() == null ? "PENDIENTE" : pedido.getEstadoCorreo()
         );
     }
 

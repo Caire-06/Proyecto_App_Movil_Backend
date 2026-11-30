@@ -34,9 +34,23 @@ public class Producto {
     private Integer vendidos = 0;
 
     @Column(name = "categoria", length = 50)
-    private String categoria;
+    private String categoria; // Nombre legado conservado para migrar bases existentes.
 
-    @Column(name = "imagen", length = 300)
+    @jakarta.persistence.ManyToOne
+    @jakarta.persistence.JoinColumn(name = "categoria_id")
+    private Categoria categoriaEntidad;
+
+    @jakarta.persistence.Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long version = 0L;
+
+    public Categoria getCategoriaEntidad() { return categoriaEntidad; }
+    public void setCategoriaEntidad(Categoria valor) {
+        categoriaEntidad = valor;
+        categoria = valor == null ? null : valor.getNombre();
+    }
+
+    @Column(name = "imagen", length = 2000000)
     private String imagen;
 
     @Column(name = "descripcion", length = 500)
@@ -97,12 +111,10 @@ public class Producto {
     }
 
     public String getCategoria() {
-        return categoria;
+        return categoriaEntidad == null ? categoria : categoriaEntidad.getNombre();
     }
 
-    public void setCategoria(String categoria) {
-        this.categoria = categoria;
-    }
+    
 
     public String getImagen() {
         return imagen;

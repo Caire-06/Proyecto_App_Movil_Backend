@@ -1,0 +1,39 @@
+package com.utp.sautex.modelos.servicios;
+import com.utp.sautex.modelos.repositorios.UsuarioRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.*;
+@Service
+public class RecuperacionService {
+ private record Codigo(Integer id,String hash,Instant vence,int intentos){}
+ private final Map<String,Codigo> codigos=new HashMap<>();
+ private final Map<String,Instant> solicitudes=new HashMap<>();
+ private final SecureRandom random=new SecureRandom();
+ private final UsuarioRepository usuarios; private final ClaveService claves; private final SesionService sesiones; private final BrevoService brevo;
+ private long ventana=0; private int total=0;
+ public RecuperacionService(UsuarioRepository u,ClaveService c,SesionService s,BrevoService b){usuarios=u;claves=c;sesiones=s;brevo=b;}
+ private String correo(String c){if(c==null||c.length()>250||!c.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) throw new IllegalArgumentException("Correo inválido");return c.trim().toLowerCase(Locale.ROOT);}
+ public synchronized void solicitar(String entrada){
+  String email=correo(entrada); Instant ahora=Instant.now();
+  codigos.entrySet().removeIf(e->!e.getValue().vence().isAfter(ahora)); solicitudes.entrySet().removeIf(e->e.getValue().plusSeconds(300).isBefore(ahora));
+  if(ahora.getEpochSecond()/3600!=ventana){ventana=ahora.getEpochSecond()/3600;total=0;}
+  if(total>=60||solicitudes.getOrDefault(email,Instant.EPOCH).plusSeconds(60).isAfter(ahora)) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Espera antes de solicitar otro código.");
+  if(!brevo.disponible()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Recuperación temporalmente no disponible.");
+  total++;solicitudes.put(email,ahora);codigos.remove(email);
+  var u=usuarios.findByCorreoIgnoreCase(email).filter(x->"Activo".equalsIgnoreCase(x.getEstado())).orElse(null);
+  if(u==null)return;
+  String codigo=String.format(Locale.ROOT,"%06d",random.nextInt(1000000));
+  try{brevo.enviar(email,"Recuperación de contraseña SAUTEX","Tu código es "+codigo+". Vence en 5 minutos. Si no lo solicitaste, ignora este correo.",null,null);codigos.put(email,new Codigo(u.getIdUsuario(),claves.encriptar(codigo),Instant.now().plusSeconds(300),0));}catch(Exception e){/* respuesta uniforme para no revelar cuentas */}
+ }
+ public synchronized void cambiar(String entrada,String codigo,String clave){
+  String email=correo(entrada); if(clave==null||clave.length()<8||clave.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72) throw new IllegalArgumentException("Usa una contraseña de al menos 8 caracteres y máximo 72 bytes");
+  Codigo c=codigos.get(email); if(c==null||!c.vence().isAfter(Instant.now())||c.intentos()>=5) throw new IllegalArgumentException("Código inválido o vencido");
+  codigos.put(email,new Codigo(c.id(),c.hash(),c.vence(),c.intentos()+1));
+  if(codigo==null||!codigo.matches("[0-9]{6}")||!claves.verificar(codigo,c.hash())) throw new IllegalArgumentException("Código inválido o vencido");
+  var u=usuarios.findById(c.id()).filter(x->email.equalsIgnoreCase(x.getCorreo())&&"Activo".equalsIgnoreCase(x.getEstado())).orElseThrow(()->new IllegalArgumentException("Código inválido o vencido"));
+  u.setClave(claves.encriptar(clave));usuarios.save(u);codigos.remove(email);sesiones.revocarUsuario(c.id());
+ }
+}

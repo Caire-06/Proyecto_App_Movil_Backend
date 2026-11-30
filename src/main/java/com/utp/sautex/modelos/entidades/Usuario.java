@@ -39,7 +39,7 @@ public class Usuario {
     @Column(name = "clave", nullable = false, length = 255)
     private String clave;
 
-    @Column(name = "foto", length = 500)
+    @Column(name = "foto", length = 1900000)
     private String foto;
 
     @Column(name = "estado", nullable = false, length = 15)

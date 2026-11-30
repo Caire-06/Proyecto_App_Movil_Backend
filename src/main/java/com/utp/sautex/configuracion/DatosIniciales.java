@@ -48,17 +48,26 @@ public class DatosIniciales implements CommandLineRunner {
         Rol rolCliente = buscarRol("cliente", "Cliente de la tienda");
 
         buscarUsuario("Admin", "SAUTEX", "admin@sautex.com", "999000000",
-                "Oficina SAUTEX", "admin123", rolAdmin);
+                "Oficina SAUTEX", claveInicial("SAUTEX_ADMIN_CLAVE", "admin123"), rolAdmin);
         buscarUsuario("Almacen", "SAUTEX", "almacen@sautex.com", "999000001",
-                "Almacén SAUTEX", "almacen123", rolAlmacen);
+                "Almacén SAUTEX", claveInicial("SAUTEX_ALMACEN_CLAVE", "almacen123"), rolAlmacen);
         buscarUsuario("Carmen", "Ríos", "cliente@sautex.com", "987654321",
-                "Av. Los Hilos 245, Lima", "cliente123", rolCliente);
+                "Av. Los Hilos 245, Lima", claveInicial("SAUTEX_CLIENTE_CLAVE", "cliente123"), rolCliente);
 
         buscarCategoria("Poliéster", "Hilos de poliéster");
         buscarCategoria("Nylon", "Hilos de nylon");
         buscarCategoria("Texturizados", "Hilos texturizados");
         buscarCategoria("Algodón", "Hilos de algodón");
 
+        // Completa la relación en bases existentes sin eliminar los productos.
+        for (Producto p : productos.findAll()) {
+            if (p.getCategoriaEntidad() == null && p.getCategoria() != null && !p.getCategoria().isBlank()) {
+                String nombre = p.getCategoria().trim();
+                buscarCategoria(nombre, "Categoría migrada");
+                p.setCategoriaEntidad(categorias.findByNombreIgnoreCase(nombre).orElseThrow());
+                productos.save(p);
+            }
+        }
         if (productos.count() == 0) {
             crearProductos();
         }
@@ -68,6 +77,13 @@ public class DatosIniciales implements CommandLineRunner {
                     .forEach(producto -> almacen.registrarEntradaInicial(
                             producto, producto.getStock(), "Stock inicial"));
         }
+    }
+
+    private String claveInicial(String variable, String local) {
+        String valor = System.getenv(variable);
+        if (valor != null && valor.length() >= 8) return valor;
+        if (System.getenv("RENDER") != null) throw new IllegalStateException("Configure " + variable + " con al menos 8 caracteres en Render");
+        return local;
     }
 
     private Rol buscarRol(String nombre, String descripcion) {
@@ -128,7 +144,7 @@ public class DatosIniciales implements CommandLineRunner {
         producto.setPrecio(new BigDecimal(precio));
         producto.setStock(stock);
         producto.setVendidos(vendidos);
-        producto.setCategoria(categoria);
+        producto.setCategoriaEntidad(categorias.findByNombreIgnoreCase(categoria).orElseThrow());
         producto.setImagen(imagen);
         producto.setDescripcion(descripcion);
         producto.setActivo(true);
