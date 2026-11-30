@@ -21,6 +21,8 @@ public class SesionService {
         return token;
     }
 
+    public void revocarUsuario(Integer id) { sesiones.entrySet().removeIf(e -> e.getValue().usuarioId().equals(id)); }
+
     public void revocar(String autorizacion) {
         if (autorizacion != null && autorizacion.startsWith("Bearer ")) {
             sesiones.remove(autorizacion.substring(7).trim());

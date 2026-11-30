@@ -111,7 +111,8 @@ public class PedidoService {
             String documento,
             String razonSocial,
             String metodoPago,
-            String notas
+            String notas,
+            String estadoCorreo
     ) {
     }
 
@@ -303,6 +304,9 @@ public class PedidoService {
     // Auxiliares
     // ------------------------------------------------------------------
 
+    @Transactional
+    public void estadoCorreo(Integer id,String estado){buscarEntidad(id).setEstadoCorreo(estado);}
+
     private Pedido buscarEntidad(Integer idPedido) {
         return pedidos.findById(idPedido)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
@@ -391,7 +395,8 @@ public class PedidoService {
                 pedido.getDocumento(),
                 pedido.getRazonSocial(),
                 pedido.getMetodoPago(),
-                pedido.getNotas()
+                pedido.getNotas(),
+                pedido.getEstadoCorreo() == null ? "PENDIENTE" : pedido.getEstadoCorreo()
         );
     }
 

@@ -38,7 +38,7 @@ public class PedidoController {
     public ResponseEntity<PedidoResponse> generar(
             @RequestHeader(value = "Authorization", required = false) String autorizacion,
             @Valid @RequestBody CrearPedidoRequest request) {
-        Usuario usuario = seguridad.actual(autorizacion);
+        Usuario usuario = seguridad.conRol(autorizacion, "cliente");
         return ResponseEntity.status(HttpStatus.CREATED).body(pedidos.generar(request, usuario));
     }
 

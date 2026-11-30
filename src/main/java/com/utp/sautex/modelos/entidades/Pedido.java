@@ -103,6 +103,10 @@ public class Pedido {
     public String getNotas() { return notas; }
     public void setNotas(String valor) { notas = valor; }
 
+    @Column(length=30) private String estadoCorreo;
+    public String getEstadoCorreo(){return estadoCorreo;}
+    public void setEstadoCorreo(String estado){estadoCorreo=estado;}
+
     public Pedido() {
     }
 

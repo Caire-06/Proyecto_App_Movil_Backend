@@ -1,8 +1,0 @@
-# Actualización SAUTEX
-
-- SQLite y Render se mantienen. No se modifican las credenciales de demostración ni el Dockerfile.
-- Producto tiene relación ManyToOne con Categoria y versión optimista. Se conserva la columna antigua categoria para migrar bases locales existentes; DatosIniciales completa categoria_id. Para una base antigua, verificar que Hibernate haya agregado las columnas y que SQLite tenga la FK física; si no, reconstruir la tabla mediante una migración controlada. En una base nueva Hibernate crea el esquema.
-- Hikari usa una conexión por instancia para serializar transacciones SQLite, busy timeout de 5 segundos y foreign_keys activado. Conflictos de versión o bloqueo reconocidos devuelven 409. No es una solución distribuida para múltiples instancias.
-- DetallePedido guarda categoría histórica. Pedidos sin categoría histórica se muestran como Categoría histórica no registrada; no se inventan datos.
-- Antes de actualizar, detener el backend local y respaldar basedatos/sautex.db. Probar con mvnw.cmd clean package -DskipTests y ejecutar localmente; verificar esquema y datos. En Render gratuito un redeploy reinicia los datos. Las variables SAUTEX_ADMIN_CLAVE, SAUTEX_ALMACEN_CLAVE y SAUTEX_CLIENTE_CLAVE de la versión anterior siguen siendo necesarias.
-- No se pudo ejecutar Maven ni pruebas de integración en este entorno. Pruebas recomendadas: dos compras simultáneas de 4 unidades sobre stock 5 (solo una debe prosperar); compra y cambio de categoría posterior (reporte debe conservar categoría anterior); creación/edición y filtro por categoría; verificar persistencia y movimientos.
