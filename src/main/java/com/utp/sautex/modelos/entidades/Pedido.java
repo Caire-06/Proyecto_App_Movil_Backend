@@ -60,6 +60,49 @@ public class Pedido {
     @Column(name = "total", precision = 12, scale = 2)
     private BigDecimal total;
 
+    @jakarta.persistence.ElementCollection
+    @jakarta.persistence.CollectionTable(name="detalle_pedido", joinColumns=@JoinColumn(name="id_pedido"))
+    @jakarta.persistence.OrderColumn(name="orden")
+    private List<DetallePedido> detalles = new ArrayList<>();
+    public List<DetallePedido> getDetalles() { return detalles; }
+    public void setDetalles(List<DetallePedido> valor) { detalles = new ArrayList<>(valor); }
+    @Column(length = 250)
+    private String nombre;
+    public String getNombre() { return nombre; }
+    public void setNombre(String valor) { nombre = valor; }
+    @Column(length = 250)
+    private String correo;
+    public String getCorreo() { return correo; }
+    public void setCorreo(String valor) { correo = valor; }
+    @Column(length = 250)
+    private String telefono;
+    public String getTelefono() { return telefono; }
+    public void setTelefono(String valor) { telefono = valor; }
+    @Column(length = 250)
+    private String direccion;
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String valor) { direccion = valor; }
+    @Column(length = 250)
+    private String comprobante;
+    public String getComprobante() { return comprobante; }
+    public void setComprobante(String valor) { comprobante = valor; }
+    @Column(length = 250)
+    private String documento;
+    public String getDocumento() { return documento; }
+    public void setDocumento(String valor) { documento = valor; }
+    @Column(length = 250)
+    private String razonSocial;
+    public String getRazonSocial() { return razonSocial; }
+    public void setRazonSocial(String valor) { razonSocial = valor; }
+    @Column(length = 250)
+    private String metodoPago;
+    public String getMetodoPago() { return metodoPago; }
+    public void setMetodoPago(String valor) { metodoPago = valor; }
+    @Column(length = 1000)
+    private String notas;
+    public String getNotas() { return notas; }
+    public void setNotas(String valor) { notas = valor; }
+
     public Pedido() {
     }
 

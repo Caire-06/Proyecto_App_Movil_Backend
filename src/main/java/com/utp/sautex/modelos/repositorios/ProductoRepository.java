@@ -11,7 +11,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
     
     List<Producto> findByActivoTrueOrderByVendidosDesc();
 
-    List<Producto> findByActivoTrueAndCategoriaIgnoreCaseOrderByNombreAsc(String categoria);
+    List<Producto> findByActivoTrueAndCategoriaEntidadNombreIgnoreCaseOrderByNombreAsc(String categoria);
 
     long countByActivoTrue();
 }

@@ -78,6 +78,9 @@ public class UsuarioService {
             usuario.setDireccion(dto.direccion());
         }
         if (dto.rol() != null && !dto.rol().isBlank()) {
+            if ("admin@sautex.com".equalsIgnoreCase(usuario.getCorreo()) && !"admin".equalsIgnoreCase(dto.rol().trim())) {
+                throw new IllegalArgumentException("No puede cambiar el rol del administrador principal");
+            }
             usuario.setRol(buscarRol(dto.rol()));
         }
         if (dto.clave() != null && !dto.clave().isBlank()) {

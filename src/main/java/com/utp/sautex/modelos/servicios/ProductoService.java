@@ -35,7 +35,7 @@ public class ProductoService {
         if (categoria == null || categoria.isBlank() || categoria.equalsIgnoreCase("todos")) {
             lista = productos.findByActivoTrueOrderByNombreAsc();
         } else {
-            lista = productos.findByActivoTrueAndCategoriaIgnoreCaseOrderByNombreAsc(categoria.trim());
+            lista = productos.findByActivoTrueAndCategoriaEntidadNombreIgnoreCaseOrderByNombreAsc(categoria.trim());
         }
 
         String texto = buscar == null ? "" : buscar.trim().toLowerCase();
@@ -78,7 +78,7 @@ public class ProductoService {
         producto.setUnidad(dto.unidad());
         producto.setPrecio(dto.precio());
         producto.setStock(dto.stock());
-        producto.setCategoria(dto.categoria());
+        producto.setCategoriaEntidad(resolverCategoria(dto.categoria()));
         producto.setImagen(dto.imagen());
         producto.setDescripcion(dto.descripcion());
         producto.setVendidos(0);
@@ -106,7 +106,7 @@ public class ProductoService {
             producto.setStock(dto.stock());
         }
         if (dto.categoria() != null) {
-            producto.setCategoria(dto.categoria());
+            producto.setCategoriaEntidad(resolverCategoria(dto.categoria()));
         }
         if (dto.imagen() != null) {
             producto.setImagen(dto.imagen());
@@ -140,6 +140,12 @@ public class ProductoService {
         Producto producto = buscarEntidad(id);
         producto.setActivo(false);
         productos.save(producto);
+    }
+
+    private Categoria resolverCategoria(String nombre) {
+        if (nombre == null || nombre.isBlank()) return null;
+        return categorias.findByNombreIgnoreCase(nombre.trim()).filter(Categoria::getActivo)
+                .orElseThrow(() -> new IllegalArgumentException("Seleccione una categoría válida"));
     }
 
     @Transactional(readOnly = true)

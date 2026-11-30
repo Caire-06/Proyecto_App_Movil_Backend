@@ -25,6 +25,7 @@ public class Seguridad {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sesión inválida o expirada");
         }
         return usuarios.findById(id)
+                .filter(u -> "Activo".equalsIgnoreCase(u.getEstado()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
     }
 
