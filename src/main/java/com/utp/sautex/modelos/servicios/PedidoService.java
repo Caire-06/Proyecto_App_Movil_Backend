@@ -135,7 +135,7 @@ public class PedidoService {
                 throw new IllegalArgumentException("Comprobante o documento inválido");
             }
             if ("factura".equals(request.comprobante()) && (request.razonSocial() == null || request.razonSocial().isBlank())) throw new IllegalArgumentException("Ingrese la razón social");
-            if (request.metodoPago() == null || !List.of("yape", "tarjeta_credito", "tarjeta_debito").contains(request.metodoPago())) throw new IllegalArgumentException("Método de pago inválido");
+            if (request.metodoPago() == null || !List.of("yape", "plin", "tarjeta", "tarjeta_credito", "tarjeta_debito").contains(request.metodoPago())) throw new IllegalArgumentException("Método de pago inválido");
         }
         // Agrupa productos repetidos sumando sus cantidades (manteniendo el orden).
         Map<Integer, Integer> cantidadesPorProducto = new LinkedHashMap<>();

@@ -24,9 +24,9 @@ public class ComprobanteService {
  private static void derecha(PDPageContentStream c,PDFont f,float size,float x,float y,String t,int color)throws IOException{txt(c,f,size,x-ancho(f,size,t),y,t,color);}
  private void encabezado(PDPageContentStream c,PDFont f,PDFont bold,PedidoResponse p,int pagina)throws IOException{
   rect(c,0,727,595,115,NAVY);txt(c,bold,28,40,788,"SAUTEX",WHITE);txt(c,f,10,41,768,"E.I.R.L. | Hilos industriales",WHITE);
-  derecha(c,bold,14,555,790,factura(p)?"FACTURA DE DEMOSTRACIÓN":"BOLETA DE DEMOSTRACIÓN",WHITE);derecha(c,f,12,555,768,String.format("DEMO-%06d",p.idPedido()),WHITE);
-  rect(c,40,700,515,19,PALE);txt(c,bold,9,50,706,"COMPRA DE DEMOSTRACIÓN | PAGO SIMULADO",BLUE);
-  txt(c,f,9,40,30,"SAUTEX · Documento de demostración",MUTED);derecha(c,f,9,555,30,"Página "+pagina,MUTED);
+  derecha(c,bold,14,555,790,factura(p)?"FACTURA":"BOLETA DE VENTA",WHITE);derecha(c,f,12,555,768,String.format("DEMO-%06d",p.idPedido()),WHITE);
+  rect(c,40,700,515,19,PALE);txt(c,bold,9,50,706,"DOCUMENTO DE PEDIDO · USO ACADÉMICO",BLUE);
+  txt(c,f,9,40,30,"SAUTEX · Registro de pedido",MUTED);derecha(c,f,9,555,30,"Página "+pagina,MUTED);
  }
  private float tabla(PDPageContentStream c,PDFont bold,float y)throws IOException{rect(c,40,y-25,515,25,NAVY);txt(c,bold,10,50,y-16,"PRODUCTO",WHITE);derecha(c,bold,10,355,y-16,"CANT.",WHITE);derecha(c,bold,10,446,y-16,"P. UNIT.",WHITE);derecha(c,bold,10,545,y-16,"IMPORTE",WHITE);return y-25;}
  public byte[] pdf(PedidoResponse p){
@@ -48,10 +48,10 @@ public class ComprobanteService {
      derecha(c,f,11,355,y-18,String.valueOf(i.cantidad()),INK);derecha(c,f,11,446,y-18,importe(i.precioUnitario()),INK);derecha(c,bold,11,545,y-18,importe(i.importe()),INK);y-=alto;
     }
     if(y<195){c.close();page=new PDPage(PDRectangle.A4);doc.addPage(page);c=new PDPageContentStream(doc,page);encabezado(c,f,bold,p,++pagina);y=670;}
-    y-=25;txt(c,f,11,355,y,"Subtotal",MUTED);derecha(c,f,11,545,y,"S/ "+importe(p.subtotal()),INK);y-=23;txt(c,f,11,355,y,"IGV (18%)",MUTED);derecha(c,f,11,545,y,"S/ "+importe(p.igv()),INK);y-=44;rect(c,335,y-10,220,40,NAVY);txt(c,bold,13,348,y+5,"TOTAL",WHITE);derecha(c,bold,16,545,y+4,"S/ "+importe(p.total()),WHITE);txt(c,bold,11,40,y+8,"Gracias por tu compra",BLUE);txt(c,f,9,40,y-7,"Este documento no es un comprobante SUNAT.",MUTED);
+    y-=25;txt(c,f,11,355,y,"Subtotal",MUTED);derecha(c,f,11,545,y,"S/ "+importe(p.subtotal()),INK);y-=23;txt(c,f,11,355,y,"IGV (18%)",MUTED);derecha(c,f,11,545,y,"S/ "+importe(p.igv()),INK);y-=44;rect(c,335,y-10,220,40,NAVY);txt(c,bold,13,348,y+5,"TOTAL",WHITE);derecha(c,bold,16,545,y+4,"S/ "+importe(p.total()),WHITE);txt(c,bold,11,40,y+8,"Gracias por tu compra",BLUE);txt(c,f,9,40,y-7,"Documento de uso académico.",MUTED);
    }finally{c.close();}
    doc.save(out);return out.toByteArray();
   }catch(IOException e){throw new IllegalStateException("No se pudo generar el comprobante");}
  }
- public void enviar(PedidoResponse p){if(p.correo()==null||p.correo().isBlank())throw new IllegalArgumentException("El pedido no tiene correo");String tipo=factura(p)?"factura":"boleta";String html=brevo.plantilla("Tu "+tipo+" está lista","Gracias por comprar en SAUTEX. Adjuntamos tu comprobante de demostración.","<div style=\"background:#edf4ff;padding:20px;border-radius:10px\">Pedido #"+p.idPedido()+"<br><strong style=\"font-size:24px;color:#1e65c0\">S/ "+importe(p.total())+"</strong></div>");brevo.enviarHtml(p.correo(),"Tu comprobante SAUTEX #"+p.idPedido(),"Adjuntamos el comprobante de tu compra simulada.",html,nombre(p),pdf(p));}
+ public void enviar(PedidoResponse p){if(p.correo()==null||p.correo().isBlank())throw new IllegalArgumentException("El pedido no tiene correo");String tipo=factura(p)?"factura":"boleta";String html=brevo.plantilla("Tu "+tipo+" está lista","Gracias por comprar en SAUTEX. Adjuntamos el documento de tu pedido.","<div style=\"background:#edf4ff;padding:20px;border-radius:10px\">Pedido #"+p.idPedido()+"<br><strong style=\"font-size:24px;color:#1e65c0\">S/ "+importe(p.total())+"</strong></div>");brevo.enviarHtml(p.correo(),"Tu comprobante SAUTEX #"+p.idPedido(),"Adjuntamos el documento de tu pedido.",html,nombre(p),pdf(p));}
 }
