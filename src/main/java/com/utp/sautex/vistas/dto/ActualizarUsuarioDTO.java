@@ -17,7 +17,7 @@ public record ActualizarUsuarioDTO(
 
         String rol,
 
-        @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
+        @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
         String clave
 ) {
 }

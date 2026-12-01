@@ -25,7 +25,7 @@ public class ComprobanteService {
  private void encabezado(PDPageContentStream c,PDFont f,PDFont bold,PedidoResponse p,int pagina)throws IOException{
   rect(c,0,727,595,115,NAVY);txt(c,bold,28,40,788,"SAUTEX",WHITE);txt(c,f,10,41,768,"E.I.R.L. | Hilos industriales",WHITE);
   derecha(c,bold,14,555,790,factura(p)?"FACTURA DE DEMOSTRACIÓN":"BOLETA DE DEMOSTRACIÓN",WHITE);derecha(c,f,12,555,768,String.format("DEMO-%06d",p.idPedido()),WHITE);
-  rect(c,40,700,515,19,PALE);txt(c,bold,9,50,706,"SIN VALIDEZ TRIBUTARIA | PAGO SIMULADO",BLUE);
+  rect(c,40,700,515,19,PALE);txt(c,bold,9,50,706,"COMPRA DE DEMOSTRACIÓN | PAGO SIMULADO",BLUE);
   txt(c,f,9,40,30,"SAUTEX · Documento de demostración",MUTED);derecha(c,f,9,555,30,"Página "+pagina,MUTED);
  }
  private float tabla(PDPageContentStream c,PDFont bold,float y)throws IOException{rect(c,40,y-25,515,25,NAVY);txt(c,bold,10,50,y-16,"PRODUCTO",WHITE);derecha(c,bold,10,355,y-16,"CANT.",WHITE);derecha(c,bold,10,446,y-16,"P. UNIT.",WHITE);derecha(c,bold,10,545,y-16,"IMPORTE",WHITE);return y-25;}
@@ -53,5 +53,5 @@ public class ComprobanteService {
    doc.save(out);return out.toByteArray();
   }catch(IOException e){throw new IllegalStateException("No se pudo generar el comprobante");}
  }
- public void enviar(PedidoResponse p){if(p.correo()==null||p.correo().isBlank())throw new IllegalArgumentException("El pedido no tiene correo");String tipo=factura(p)?"factura":"boleta";String html=brevo.plantilla("Tu "+tipo+" está lista","Gracias por comprar en SAUTEX. Adjuntamos tu comprobante de demostración.","<div style=\"background:#edf4ff;padding:20px;border-radius:10px\">Pedido #"+p.idPedido()+"<br><strong style=\"font-size:24px;color:#1e65c0\">S/ "+importe(p.total())+"</strong></div><p>Documento sin validez tributaria.</p>");brevo.enviarHtml(p.correo(),"Tu comprobante SAUTEX #"+p.idPedido(),"Adjuntamos el comprobante de tu compra simulada. No tiene validez tributaria.",html,nombre(p),pdf(p));}
+ public void enviar(PedidoResponse p){if(p.correo()==null||p.correo().isBlank())throw new IllegalArgumentException("El pedido no tiene correo");String tipo=factura(p)?"factura":"boleta";String html=brevo.plantilla("Tu "+tipo+" está lista","Gracias por comprar en SAUTEX. Adjuntamos tu comprobante de demostración.","<div style=\"background:#edf4ff;padding:20px;border-radius:10px\">Pedido #"+p.idPedido()+"<br><strong style=\"font-size:24px;color:#1e65c0\">S/ "+importe(p.total())+"</strong></div>");brevo.enviarHtml(p.correo(),"Tu comprobante SAUTEX #"+p.idPedido(),"Adjuntamos el comprobante de tu compra simulada.",html,nombre(p),pdf(p));}
 }
